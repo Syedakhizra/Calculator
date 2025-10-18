@@ -1,103 +1,131 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+
+export default function Calculator() {
+  const [display, setDisplay] = useState<string>('0');
+  const [previousValue, setPreviousValue] = useState<number | null>(null);
+  const [operation, setOperation] = useState<string | null>(null);
+  const [waitingForOperand, setWaitingForOperand] = useState<boolean>(false);
+  const [error, setError] = useState<string>('');
+
+  
+  useEffect(() => {
+    const handleKeyPress = (event: KeyboardEvent) => {
+      const { key } = event;
+      if (key >= '0' && key <= '9') inputNumber(key);
+      else if (key === '.') inputDecimal();
+      else if (['+', '-', '*', '/'].includes(key)) performOperation(key);
+      else if (key === 'Enter' || key === '=') performEquals();
+      else if (key === 'Escape' || key === 'c' || key === 'C') clear();
+    };
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [display, previousValue, operation, waitingForOperand]);
+
+  const inputNumber = (num: string) => {
+    setError('');
+    if (waitingForOperand) {
+      setDisplay(num);
+      setWaitingForOperand(false);
+    } else {
+      setDisplay(display === '0' ? num : display + num);
+    }
+  };
+
+  const inputDecimal = () => {
+    setError('');
+    if (waitingForOperand) {
+      setDisplay('0.');
+      setWaitingForOperand(false);
+    } else if (!display.includes('.')) {
+      setDisplay(display + '.');
+    }
+  };
+
+  const clear = () => {
+    setDisplay('0');
+    setPreviousValue(null);
+    setOperation(null);
+    setWaitingForOperand(false);
+    setError('');
+  };
+
+  const performOperation = (nextOperation: string) => {
+    setError('');
+    const inputValue = parseFloat(display);
+    if (previousValue === null) {
+      setPreviousValue(inputValue);
+    } else if (operation) {
+      const result = calculate(previousValue, inputValue, operation);
+      if (result === null) return;
+      setDisplay(result.toString());
+      setPreviousValue(result);
+    }
+    setWaitingForOperand(true);
+    setOperation(nextOperation);
+  };
+
+  const calculate = (firstValue: number, secondValue: number, operation: string): number | null => {
+    switch (operation) {
+      case '+': return firstValue + secondValue;
+      case '-': return firstValue - secondValue;
+      case '*': return firstValue * secondValue;
+      case '/':
+        if (secondValue === 0) {
+          setError('Cannot divide by zero');
+          return null;
+        }
+        return firstValue / secondValue;
+      default: return secondValue;
+    }
+  };
+
+  const performEquals = () => {
+    setError('');
+    const inputValue = parseFloat(display);
+    if (previousValue !== null && operation) {
+      const result = calculate(previousValue, inputValue, operation);
+      if (result === null) return;
+      setDisplay(result.toString());
+      setPreviousValue(null);
+      setOperation(null);
+      setWaitingForOperand(true);
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="calculator-container">
+      <h1 className="heading">✨ Calculator ✨</h1>
+      <div className="calculator">
+        <div className="display">
+          {display}
+          {error && <div className="error">{error}</div>}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        <div className="buttons">
+          <button className="clear" onClick={clear}>C</button>
+          <button className="operator" onClick={() => performOperation('/')}>÷</button>
+          <button className="operator" onClick={() => performOperation('*')}>×</button>
+          <button className="operator" onClick={() => performOperation('-')}>−</button>
+
+          <button onClick={() => inputNumber('7')}>7</button>
+          <button onClick={() => inputNumber('8')}>8</button>
+          <button onClick={() => inputNumber('9')}>9</button>
+          <button className="operator" onClick={() => performOperation('+')}>+</button>
+
+          <button onClick={() => inputNumber('4')}>4</button>
+          <button onClick={() => inputNumber('5')}>5</button>
+          <button onClick={() => inputNumber('6')}>6</button>
+          <button className="equal" onClick={performEquals}>=</button>
+
+          <button onClick={() => inputNumber('1')}>1</button>
+          <button onClick={() => inputNumber('2')}>2</button>
+          <button onClick={() => inputNumber('3')}>3</button>
+          <button onClick={inputDecimal}>.</button>
+
+          <button onClick={() => inputNumber('0')} className="span-two">0</button>
+        </div>
+      </div>
     </div>
   );
 }
